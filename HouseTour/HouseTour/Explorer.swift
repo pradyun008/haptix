@@ -58,8 +58,6 @@ final class Explorer: ObservableObject {
     private var lastHit = [Date.distantPast, Date.distantPast]
     private var lastKnock = Date.distantPast
     private var currentFixture: String?
-    private var stairsHold: (since: Date, origin: CGPoint)?
-    private var stairsArmed = true
     private var railRun = 0      // which storey's stretch of the route
     private var railPos = 0.0    // feet along that stretch
     private var timer: Timer?
@@ -119,7 +117,6 @@ final class Explorer: ObservableObject {
         strideDistance = 0
         touchDistance = 0
         aheadWork?.cancel()
-        stairsHold = nil
         updateProximity(position)
         startTimer()
     }
@@ -264,7 +261,6 @@ final class Explorer: ObservableObject {
         }
         touching = false
         pending = nil
-        stairsHold = nil
         scheduleAhead()
         timer?.invalidate()
         timer = nil
@@ -355,12 +351,18 @@ final class Explorer: ObservableObject {
         return "Front door. " + route(to: front.point, room: door.a >= 0 ? door.a : door.b)
     }
 
-    /// The way to this floor's stairs, or how to use them when already on them.
+    /// The way to this floor's stairs, then that the other floor can't be
+    /// walked to yet.
     private func stairsDirections(up: Bool) -> String {
-        if isOnStairs { return up ? "Hold still on the stairs to climb." : "Hold still on the stairs to go down." }
-        guard let s = floor.stairsIndex else { return "" }
+        if isOnStairs { return Self.noStairs(up: up) }
+        guard let s = floor.stairsIndex else { return Self.noStairs(up: up) }
         let r = floor.rooms[s].rect
-        return route(to: house.stairLanding ?? CGPoint(x: r.midX, y: r.midY), room: s, name: "Stairs")
+        return route(to: house.stairLanding ?? CGPoint(x: r.midX, y: r.midY), room: s, name: "Stairs") + " " + Self.noStairs(up: up)
+    }
+
+    /// Stairs can't be climbed yet (see FUTURE-IMPLEMENTATION.md).
+    static func noStairs(up: Bool) -> String {
+        up ? "The upstairs can't be walked to yet." : "The downstairs can't be walked to yet."
     }
 
     /// How to get to `target` in room `room` on this floor: the first move of
@@ -524,48 +526,6 @@ final class Explorer: ObservableObject {
         return items.dropLast().joined(separator: ", ") + ", and " + items.last!
     }
 
-    /// Switch storeys. On the stairs the avatar keeps its spot (the floors are
-    /// aligned there). From the button it lands on the stairs, since the same
-    /// spot on the other floor could be inside a wall.
-    func changeFloor(viaStairs: Bool = false) {
-        wallWarningArmed = true
-        let goingUp = floorIndex == 0
-        floorIndex = goingUp ? 1 : 0
-        if onRail, let rail, let run = rail.run(onFloor: floorIndex) {
-            // The route's two stretches meet on the stairs, so rejoin the new
-            // one at whichever of its ends is the staircase.
-            let onward = run > railRun
-            railRun = run
-            railPos = onward ? 0 : rail.length(of: run)
-            position = rail.point(run: run, at: railPos)
-            heading = headHeading ?? railHeading(rail)
-            audio.moveListener(to: position)
-        } else if !viaStairs, let landing = house.stairLanding {
-            position = landing
-            audio.moveListener(to: landing)
-        }
-        stairsArmed = false
-        stairsHold = nil
-        pending = nil
-        currentFixture = nil
-        contact = [nil, nil]
-        let p = position
-        checkWallWarning(p)
-        atDoors = doorsInReach(p)
-        lastLabel = floor.roomIndex(at: p)
-        setRoom(lastLabel)
-        var text = floor.name + "."
-        if let room = currentRoom, floor.rooms[room].isStairs {
-            text += " On the stairs."
-        } else {
-            text += " " + roomSentence(currentRoom)
-        }
-        // Climbing is movement, so it can cut off stale speech. The button waits
-        // its turn: buttons never interrupt.
-        speech.say(text, interrupt: viaStairs)
-        onUpdate?()
-    }
-
     /// Puts the avatar somewhere directly, for tour starts and route rejoining.
     /// Says nothing; the tour narrates.
     /// `tourStep` is the step of `house.tour` being jumped to, when the caller
@@ -596,8 +556,6 @@ final class Explorer: ObservableObject {
         atDoors = doorsInReach(landed)
         currentFixture = floor.fixture(at: landed)?.name
         contact = [nil, nil]
-        stairsHold = nil
-        stairsArmed = false
     }
 
     // MARK: Event detection
@@ -734,29 +692,6 @@ final class Explorer: ObservableObject {
         }
     }
 
-    /// Holding still on the stairs for 1.2 s, finger down, climbs (or descends) them.
-    private func checkStairsHold() {
-        guard touching else { return }
-        let p = position
-        guard isOnStairs else {
-            stairsArmed = true
-            stairsHold = nil
-            return
-        }
-        guard stairsArmed else { return }
-        if let hold = stairsHold, hold.origin.distance(to: p) < 0.75 {
-            guard Date().timeIntervalSince(hold.since) > 1.2 else { return }
-            if house.stairsConnect(at: p) {
-                changeFloor(viaStairs: true)
-            } else {
-                // This part of the stairs isn't drawn on the other floor. Point to the part that is.
-                stairsHold = (Date.distantFuture, p)
-                speech.say("Not here. " + stairsGuide(from: p), interrupt: true)
-            }
-        } else {
-            stairsHold = (Date(), p)
-        }
-    }
 
     private func footstep() {
         onStep?()
@@ -834,7 +769,6 @@ final class Explorer: ObservableObject {
             let room = self.currentRoom
             self.checkPending(self.position)
             if self.currentRoom != room { self.onUpdate?() }
-            self.checkStairsHold()
         }
     }
 
@@ -844,21 +778,11 @@ final class Explorer: ObservableObject {
         guard let room else { return "Outside the house." }
         let r = floor.rooms[room]
         if r.isStairs {
-            let base = floorIndex == 0 ? "Stairs up." : "Stairs down."
-            guard !house.stairsConnect(at: position) else {
-                return base + (floorIndex == 0 ? " Hold still to climb." : " Hold still to go down.")
-            }
-            return base + " " + stairsGuide(from: position)
+            return floorIndex == 0 ? "Stairs up. " + Self.noStairs(up: true) : "Stairs down. " + Self.noStairs(up: false)
         }
         return r.entrySentence
     }
 
-    /// "Stairs, turn 90 degrees left, 3 steps, then hold still."
-    private func stairsGuide(from p: CGPoint) -> String {
-        guard let target = house.stairLanding else { return "Hold still to change floors." }
-        guard p.distance(to: target) >= 1.5 else { return "Hold still right here." }
-        return "Stairs, \(place(from: p, to: target, heading: heading)), then hold still."
-    }
 
     private func blockedName(_ k: CellKind) -> String {
         switch k {

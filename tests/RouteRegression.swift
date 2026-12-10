@@ -90,6 +90,11 @@ func otherFloorLeadsToStairs(_ name: String, _ house: House) {
             check(plan.isClear(e.position, aim), "\(name): the way upstairs from \(room.name) aims through a wall")
         }
     }
+    // Stairs can't be climbed yet: standing on them says so instead of "hold still".
+    let onStairs = walker(house, at: house.stairLanding!, floor: 0)
+    check(onStairs.isOnStairs, "\(name): the stair landing isn't on the stairs")
+    let leg = Directions.leg(to: upstairs, onFloor: 1, onStairs)
+    check(leg?.text == Explorer.noStairs(up: true), "\(name): on the stairs, said \(leg?.text ?? "nothing")")
 }
 
 

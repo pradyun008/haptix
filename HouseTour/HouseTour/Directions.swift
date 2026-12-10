@@ -53,7 +53,7 @@ enum Directions {
               let down = there.path(from: landing, to: there.target(ofRoom: goal)) else { return nil }
         let rest = feet(along: down.points, toRoom: goal, on: there) ?? down.feet
         if room(at: from, e) == stairs {
-            let next = f > e.floorIndex ? "hold still on the stairs to climb" : "hold still on the stairs to go down"
+            let next = f > e.floorIndex ? "the upstairs can't be walked to yet" : "the downstairs can't be walked to yet"
             return (rest, next, next, false, nil)
         }
         guard let up = way(to: landing, goalRoom: stairs, e, from: from) else { return nil }

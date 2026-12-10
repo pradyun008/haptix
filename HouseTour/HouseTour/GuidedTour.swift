@@ -52,7 +52,9 @@ final class GuidedTour {
 
     private static func checkpoints(_ house: House) -> [Checkpoint] {
         var result: [Checkpoint] = []
+        // Stairs can't be climbed yet, so the tour ends where the first floor does.
         for (i, step) in house.tour.enumerated() {
+            if step.floor != house.tour.first?.floor { break }
             guard let say = step.say else { continue }
             let floor = house.floors[step.floor]
             let stairs = i + 1 < house.tour.count && house.tour[i + 1].climb == true
@@ -216,7 +218,7 @@ final class GuidedTour {
             let up = cp.floor > explorer.floorIndex
             text += ", \(explorer.house.floors[cp.floor].name.lowercased())."
             if explorer.isOnStairs {
-                text += up ? " Hold still on the stairs to climb." : " Hold still on the stairs to go down."
+                text += " " + Explorer.noStairs(up: up)
             } else if let s = explorer.floor.stairsIndex {
                 text += " " + explorer.route(to: stairsSpot(s), room: s, name: "Stairs")
             }
@@ -243,7 +245,7 @@ final class GuidedTour {
         running = false
         timer?.invalidate()
         timer = nil
-        speech.say("End of the tour. You're still on the path. Triple tap to step off or back on.")
+        speech.say("That's the downstairs. The upstairs is coming later. You're still on the path. Triple tap to step off or back on.")
         onFinish?()
     }
 }
