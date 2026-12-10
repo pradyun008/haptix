@@ -39,37 +39,38 @@ The screen is a trackpad, and the map is hidden. Your avatar starts at the head
 of the path, just inside the front door, facing into the house.
 
 By default you're **on the path**: a fixed route through every room, so there's
-nowhere to get lost. Drag along it to walk, drag back to retrace. A double tap
-steps off it when you want to feel a room out for yourself, and another double
-tap puts you back on at the nearest point.
+nowhere to get lost. Volume up walks along it, volume down retraces. A triple
+tap steps off it when you want to feel a room out for yourself, and another
+triple tap puts you back on at the nearest point.
 
-- Drag one finger: walk. The avatar moves by how far the finger moves, not to
-  where it is. Lifting and touching again never moves you. Walls stop you, and
-  keep knocking while you push into them.
+- Double tap: walking on. Volume up takes one step forward, volume down one
+  step back. Double tap again: walking off, and the buttons change the volume
+  again. Walking starts off at every launch. Nothing on the screen moves you.
+  Walls stop you and knock on each step into them.
 - Wear motion-capable AirPods Pro, select them as the iPhone audio output, and
   allow Motion access when prompted. Turn your head left/right to turn the
-  avatar. Horizontal drags never move or rotate it.
+  avatar.
 - Look straight ahead and tap **Settings → Calibrate forward**. This pose
   points the map arrow straight up (heading zero). Turning left/right rotates
   relative to it; returning to forward points up again. Tour restarts, route
   rejoining, floor changes and house changes preserve the calibrated direction.
   The first motion sample also establishes forward; recalibrate after reconnecting
   or changing your seated direction.
-- On the path, drag up to follow the route and down to retrace it, regardless
-  of where you look. Off the path, up walks in your head-controlled direction
-  and down walks backward. Lifting does not change your heading.
+- On the path, volume up follows the route and volume down retraces it,
+  regardless of where you look. Off the path, up walks in your head-controlled
+  direction and down walks backward.
 - A 120 ms, 2.4 kHz beep sounds on entering the one-foot zone around blocking
   geometry. It rearms after moving more than 1.25 feet away, so it does not
   continuously squeal beside a wall. This measures virtual geometry only.
-- Narration, ambience, beacon and warning use the iPhone's selected audio route;
+- Narration and the warning beep use the iPhone's selected audio route;
   with AirPods selected, they play through AirPods. VoiceOver announcements
   follow the system VoiceOver audio route.
 - Single tap: which room you're in. During the guided tour, the way to the next
   stop.
 - Triple tap: leave the path, or rejoin it at the nearest point. Each way has
   its own vibration.
-- Hold still on the stairs, finger down, for about a second: change floors. On
-  the path this hands you to the next storey's stretch of the route.
+- Stairs can't be climbed yet, so only the first floor can be walked (see
+  `FUTURE-IMPLEMENTATION.md`).
 - Hold to ask, at the bottom: hold, speak, let go. It understands "where am
   I", "ways out", "front door", "what's around me", "how far are the walls",
   "list rooms" (rows from the top of the map, left to right), "how many steps
@@ -151,7 +152,7 @@ rotates the map arrow in the same direction, including across the yaw wrap;
 calibrate while looking straight ahead and confirm returning to that pose
 points the arrow straight up, including after restarting the tour or rejoining
 the route;
-horizontal drags do nothing; forward/backward drags retain the heading; the
+volume button steps retain the heading; the
 fixed route still follows corners; and disconnect/reconnect resumes tracking
 without a sudden turn. Backgrounding pauses motion updates.
 
@@ -181,6 +182,6 @@ The bridge listens only on `127.0.0.1:8081` and is compiled only for Debug
 Simulator builds. It is absent from iPhone and Release builds. On a real iPhone,
 connect AirPods directly to that iPhone; no Mac probe or bridge is used.
 
-Vertical drags walk along the path. Horizontal drags do nothing. Double tap
-leaves the path or rejoins it. Head motion changes the arrow and audio listener
+Volume up and down walk along the path (after a double tap turns walking
+on). Triple tap leaves the path or rejoins it. Head motion changes the arrow and audio listener
 heading without translating the avatar.

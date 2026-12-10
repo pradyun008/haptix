@@ -33,7 +33,7 @@ struct Tutorial {
             lessons.append(("When you stop, you'll hear what's in front of you, and how many steps away it is.", {}))
         }
         lessons += [
-            ("There's also a set path through the house, so you can't get lost. Triple tap to get on it. Then sliding up follows the path. Triple tap again to get off and walk around on your own.", {}),
+            ("There's also a set path through the house, so you can't get lost. Triple tap to get on it. Then volume up follows the path. Triple tap again to get off and walk around on your own.", {}),
             ("Tap once to hear what room you're in. To ask a question, like where am I, hold the bottom of the screen, ask, then let go.", {}),
             ("You can turn any sound or vibration off in Settings. That's everything.", {}),
         ]

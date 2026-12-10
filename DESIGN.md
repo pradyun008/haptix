@@ -1,30 +1,35 @@
 # House Tour: what you feel and what you hear
 
 A blind home buyer explores a real listing (2011 O'Donnell Dr, Champaign) on an
-iPhone. The screen works like a laptop trackpad. An avatar stands in the house,
-starting just inside the front door, and dragging a finger moves it by the
-finger's movement (0.09 ft per point, so a full-width swipe is about 35 ft).
-Lifting and touching again never moves it, so nobody can aim at a door they
-can see. Walls, windows, screens, and railings stop the avatar, and pushing
-diagonally into a wall slides along it.
+iPhone. An avatar stands in the house, starting just inside the front door,
+and the volume buttons walk it. A double tap on the screen turns walking on:
+volume up is one 2.5 ft step forward, volume down one step back. Another
+double tap turns walking off and gives the buttons back to the volume. Walking
+starts off at every launch. Nothing on the glass moves the avatar, so every
+step is a click you can feel; in a test, a blind user couldn't tell how far to
+swipe on smooth glass. Walls, windows, screens, and railings stop the avatar,
+and stepping diagonally into a wall slides along it.
+
+Stairs, half steps, and the front door chime loop needed a finger on the
+screen and are out for now; `FUTURE-IMPLEMENTATION.md` has how each worked and
+how it could come back.
 
 ## On the path
 
-Free movement in two dimensions is where a blind explorer gets lost. A swipe
+Free movement in two dimensions is where a blind explorer gets lost. A walk
 across an empty 20 ft family room gives nothing back — no wall, no door, no
 landmark — and there is no way to recover except hunting for an edge. So by
 default the avatar is locked to a **path**: the hand-written route through
 every room, the same polyline the guided tour walks, which the tracer already
 proves never crosses a wall.
 
-On the path there is one degree of freedom for position. Drag up to follow
-it and down to retrace it, regardless of where you look. Horizontal drags do
-nothing. AirPods head motion controls the avatar's viewing direction while
+On the path there is one degree of freedom for position. Volume up follows
+it and volume down retraces it, regardless of where you look. AirPods head motion controls the avatar's viewing direction while
 movement follows the route around corners. The two ends of the route knock
 like walls.
 
-A double tap steps off the path, for feeling out a room; walls still stop
-you and head motion keeps controlling the heading. Another double tap snaps
+A triple tap steps off the path, for feeling out a room; walls still stop
+you and head motion keeps controlling the heading. Another triple tap snaps
 you to the nearest point of the route while preserving the calibrated head direction.
 
 The route doubles back on itself — out to the half bath and in again along
@@ -38,15 +43,14 @@ While on the path the tour gives distances along it ("Ahead along the path,
 nowhere to go but forward and back.
 
 Motion-capable AirPods Pro supply yaw through Core Motion. Turning your head
-left or right rotates the avatar in that direction. Off the path, drag up to
-walk in the direction you face and down to walk backward. Horizontal drags
-and lifting never rotate the avatar. The first valid motion sample becomes
+left or right rotates the avatar in that direction. Off the path, volume up
+walks in the direction you face and volume down walks backward. Steps never
+rotate the avatar. The first valid motion sample becomes
 forward, pointing straight up on the map. In Settings, **Calibrate forward**
 captures the wearer's current straight-ahead pose as that same zero direction.
 Heading is measured from this pose, so returning to it returns the arrow to up.
 Starting a tour, changing floors, switching houses and rejoining the route all
-preserve the calibrated direction. Spoken directions and the spatial beacon
-use it too. Tracking pauses in the background and uses a new forward reference
+preserve the calibrated direction. Spoken directions use it too. Tracking pauses in the background and uses a new forward reference
 after restart or reconnect; look straight ahead and recalibrate when needed.
 
 The map is hidden. The touch surface is plain and dark with a one-line hint.
@@ -66,20 +70,17 @@ everything-on overwhelming.
 | Switch | Default |
 |---|---|
 | Wall approach hum | Off |
-| Front door chime while touching | Off |
 | Floor texture vibration | On |
-| Wind sound outside | Off |
 | Speak room names | On |
 | Speak doors when you reach them | On |
 | Speak windows, railings, and fixtures | Off |
-| Fine movement (a third of the normal gain) | Off |
 | Show map | Off |
 
 ## Vibration (iPhone, Core Haptics)
 
 | Event | Pattern | When |
 |---|---|---|
-| Wall | One hard, crisp knock. The only full-strength, full-sharpness single hit | On contact, then again every 0.3 s while you keep dragging into it. Sliding along a wall at a shallow angle doesn't repeat. The name (for non-walls) is said once per contact: a new contact needs 0.5 ft clear or 0.6 s without pushing. A corner is a new contact |
+| Wall | One hard, crisp knock. The only full-strength, full-sharpness single hit | On contact, then again on each step into it. Sliding along a wall at a shallow angle doesn't repeat. The name (for non-walls) is said once per contact: a new contact needs 0.5 ft clear or 0.6 s without pushing. A corner is a new contact |
 | Window | Glassy double ping | Same as a wall |
 | Porch screen | Light knock with a short fizz | Same as a wall |
 | Railing or open drop | Dull heavy thud | Same as a wall |
@@ -88,7 +89,6 @@ everything-on overwhelming.
 | Front door | Tap, tap, pause, tap | Plus a chime |
 | Floor texture | One soft pattern per 2.5 ft footstep, at half strength or less | Carpet: smooth swell, no hits. Concrete: flat gritty scrape. Tile: two soft smooth pulses, spaced. Hardwood: three light, dull ticks, fading. Deck: a hollow drone, then a dull knock. Unknown floor: nothing |
 | Built-in fixture | Soft dull bump | Only the fireplace is drawn on this plan |
-| Stairs | Ladder of taps, rising going up, falling going down | Hold still on the stairs, finger down, for 1.2 s to change floors |
 | Wall approach hum | Continuous, rises from 1.5 ft away | Only if switched on |
 
 Floor textures differ by rhythm and count, not just sharpness, and each is under
@@ -101,9 +101,7 @@ numbs the hand. There is no footstep sound; floors are felt only.
 
 | Sound | What it tells you | When |
 |---|---|---|
-| Front door beacon | Direction and distance to the entrance | Two-note chime every 1.5 s, placed in 3D at the door. While touching if switched on |
 | Front door chime | You're at the front door | Once per arrival |
-| Wind | You've left the house | Only if switched on |
 | Wall proximity warning | Within one foot of blocking geometry | 120 ms at 2.4 kHz on entry, rearms beyond 1.25 ft |
 
 Sounds use the selected iPhone audio output. AirPods selected as the output
@@ -123,9 +121,10 @@ and fixture names are dropped while it plays, since they'd be stale by the end.
 | Entering a room | Name, size, floor | "Kitchen. 14 by 13 feet. Tile." |
 | Standing in a door | Where it goes | "Door to Kitchen." "Opening to Dining area." "Front door." |
 | Single tap | The room | "Living room." |
-| Double tap | Leaving the path, or rejoining it | "Off the path. Double tap to come back." "Back on the path. Kitchen." |
+| Double tap | Walking on or off | "Walking on. Volume up steps forward, volume down steps back. Double tap to stop." "Walking off. Volume buttons are back to normal." |
+| Triple tap (path) | Leaving the path, or rejoining it | "Off the path. Triple tap to come back." "Back on the path. Kitchen." |
 | Triple tap | Floor, room, nearest wall, nearest door | "First floor, Kitchen. Wall on your left. Opening to Dining area on your right, 2 steps." |
-| Stairs | Direction and how to use them | "Stairs up. Hold still to climb." |
+| Stairs | That they can't be climbed yet | "Stairs up. The upstairs can't be walked to yet." |
 | Guided tour | The next stop and how to get there | "Next, Kitchen. Ahead along the path, 4 steps." Off the path: "Next, Kitchen. Door ahead right, 3 steps." "Next, Laundry room. Through the door to Family room behind you, 3 steps." |
 
 Spoken lines are kept short because every word costs listening time:
@@ -153,24 +152,22 @@ chatter.
 ## Modes
 
 1. **Haptic tutorial** (runs on first launch, about a minute). Explains the
-   trackpad, then plays each pattern with its name. It only teaches channels
+   volume buttons, then plays each pattern with its name. It only teaches channels
    that are switched on.
 2. **Guided tour** (starts after the tutorial on first launch). You walk it
    yourself, and can go anywhere. The hand-written path from the front door
-   through every first-floor room, up the stairs, and into the primary suite
-   and a bedroom is split into stops, one per narrated room. The app says where
+   through every first-floor room to the stairs is split into stops, one per narrated room. The app says where
    the next stop is, by heading and steps, and plays a room's description only
    when you reach it (within 2.5 ft, or once you're settled in its room; the
    stairs stop counts when you step onto the stairs). Then it points to the
    next stop. Walking for 10 s without getting closer repeats the directions,
-   and a single tap asks for them. To change floors you hold still on the
-   stairs as usual. Starting the tour again returns you to the front door.
+   and a single tap asks for them. The tour ends at the stairs ("That's the
+   downstairs. The upstairs is coming later."). Starting the tour again returns you to the front door.
    Because the tour's stops all lie on the path, walking the path walks the
    tour: the two cannot disagree about where a stop is.
    Finishing the tour is remembered, so later launches start in free explore.
-3. **Free explore.** Drag to walk, along the path or, after a double tap, in
-   any direction. "Fine movement" makes each swipe go a third as far, for
-   lining up with a narrow doorway.
+3. **Free explore.** Double tap, then press volume up and down to walk, along
+   the path or, after a triple tap, in any direction.
 
 ## Where the data comes from
 
@@ -184,7 +181,9 @@ chatter.
 ## Known limits
 
 - The phone vibrates as one unit, so left and right come only from audio.
-- Floors change by holding still on the stairs with a finger down.
+- Only the first floor can be walked: stairs can't be climbed yet.
+- The volume buttons are read by watching the system volume, which Apple's
+  App Review Guidelines (2.5.9) don't allow in the App Store.
 - The path is the tour's route, so it reaches every narrated room but not every
   corner of every room. Stepping off is how you reach the rest.
 - AirPods track head orientation, not real-world location or walls. Wall

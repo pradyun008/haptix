@@ -296,7 +296,7 @@ final class AppModel: ObservableObject {
         switch choice {
         case .tour: if !tourRunning { toggleTour() }
         case .explore:
-            speech.say("Exploring on your own. Push up to walk. Hold the bottom of the screen to ask a question.", interrupt: true)
+            speech.say("Exploring on your own. Double tap to start walking. Hold the bottom of the screen to ask a question.", interrupt: true)
         case .learn: runTutorial()
         }
     }

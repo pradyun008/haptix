@@ -91,7 +91,7 @@ struct StartChoices: View {
 
     private let options: [(AppModel.StartChoice, String, String)] = [
         (.tour, "Take the tour", "A guide walks you room by room."),
-        (.explore, "Explore on my own", "Push up to walk. Hold the bottom to ask."),
+        (.explore, "Explore on my own", "Double tap to walk. Hold the bottom to ask."),
         (.learn, "Learn the controls", "About a minute of each vibration and sound."),
     ]
 

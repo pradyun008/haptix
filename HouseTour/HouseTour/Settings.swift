@@ -24,7 +24,7 @@ enum Setting: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .stepTaps: "One firm tap for every step, the same in every room, so you can count them."
-        case .speakAhead: "A moment after you lift your finger, says what is straight ahead and how many steps away."
+        case .speakAhead: "A moment after your last step, says what is straight ahead and how many steps away."
         case .turnTicks: "A soft tick in the ear you should turn toward, until you face the way to go."
         case .speakRooms: "Says the room name when you walk into it."
         case .speakDoors: "Says where a door goes when you are standing in it."

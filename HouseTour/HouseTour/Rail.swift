@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// The fixed route through the house, as a track the avatar can only slide
-/// along. Big rooms are where a blind explorer gets lost: a swipe across an
+/// along. Big rooms are where a blind explorer gets lost: a walk across an
 /// empty 20 ft family room gives nothing back, and there's no landmark to
 /// recover from. On the rail there is only forward and back, so getting lost
 /// isn't possible, and the user can step off whenever they want to feel a room

@@ -75,7 +75,9 @@ final class GuidedTour {
     /// The tour is walked on the path, so it puts you back on it, and says so
     /// when starting moves you.
     func start(preface: String? = nil) {
-        let intro = "Guided tour. Hold and push up to walk to each stop. Single tap repeats directions."
+        let intro = explorer.walking
+            ? "Guided tour. Press volume up to walk to each stop. Single tap repeats directions."
+            : "Guided tour. Double tap to start walking, then press volume up to walk to each stop. Single tap repeats directions."
         let moved = checkpoints.first.map {
             $0.floor != explorer.floorIndex || explorer.position.distance(to: $0.point) > Self.reach
         } ?? false
