@@ -100,8 +100,7 @@ enum Directions {
         let ends = plan.roomIndex(at: corner)
         let endsIn = ends == here ? nil : ends
         let d = p.distance(to: corner)
-        let phrase = abs(d - Explorer.stride / 2) < 0.01 ? turnPhrase(from: p, to: corner, heading: e.heading) + ", half a step"
-            : d >= 1.5 ? place(from: p, to: corner, heading: e.heading)
+        let phrase = d >= 1.5 ? place(from: p, to: corner, heading: e.heading)
             : turnPhrase(from: p, to: corner, heading: e.heading) + ", 1 step"
         let name = endsIn.map { room in doorName(into: room, from: here, between: p, corner, plan) ?? plan.rooms[room].name }
         return Way(text: name.map { "\($0), \(phrase)" } ?? phrase, phrase: phrase, label: name, aim: corner, feet: route.feet,
@@ -109,8 +108,7 @@ enum Directions {
     }
 
     /// The whole series of moves to the goal, each one sayable (a turn in 45
-    /// degree steps from the way you face, then half a step or 1 to 12 whole
-    /// steps) with a clear walk: the series that's cheapest to follow, counting
+    /// degree steps from the way you face, then 1 to 12 whole steps) with a clear walk: the series that's cheapest to follow, counting
     /// feet walked, `movePenalty` per move (`shortPenalty` more for a step or
     /// less) and `turnPenalty` per 45 degrees turned. The goal is settling in `room` (see `settles`) or, without a
     /// room, ending within 1.5 ft of `target` with a clear line to it. Returns
@@ -129,7 +127,7 @@ enum Directions {
         let estimate = { (q: CGPoint) in 0.9 * (left(q) ?? 0) + movePenalty }
         heap.push(0, estimate(p))
         seen[key(p)] = 0
-        let lengths = [Explorer.stride / 2] + (1...12).map { Double($0) * Explorer.stride }
+        let lengths = (1...12).map { Double($0) * Explorer.stride }
         while let i = heap.pop() {
             let at = spots[i]
             if at.dir < 0 {
@@ -176,8 +174,8 @@ enum Directions {
     /// The most spots a plan may look at before giving up.
     static let planBudget = 20_000
 
-    /// The next move to say: a turn in 45 degree steps, then half a step or 1
-    /// to 12 whole steps, with a clear walk, that leaves little walking
+    /// The next move to say: a turn in 45 degree steps, then 1 to 12
+    /// whole steps, with a clear walk, that leaves little walking
     /// distance to `target` (see `slack`). A move into `room` counts as
     /// arriving. Nil when no move gets at least half a foot closer.
     static func bestMove(to target: CGPoint, from p: CGPoint, heading: Double, into room: Int? = nil,
@@ -187,7 +185,7 @@ enum Directions {
         var moves: [(end: CGPoint, left: Double, turn: Int, walk: Double)] = []
         for k in -3...4 {
             let dir = heading + Double(k) * .pi / 4
-            for walk in [Explorer.stride / 2] + (1...12).map({ Double($0) * Explorer.stride }) {
+            for walk in (1...12).map({ Double($0) * Explorer.stride }) {
                 let end = CGPoint(x: p.x + sin(dir) * walk, y: p.y - cos(dir) * walk)
                 guard plan.isClear(p, end) else { break }
                 // Walking into the goal room is as good as it gets.

@@ -53,7 +53,7 @@ func eachPair(_ house: House, _ body: (Int, Floor, Int, Int) -> Void) {
     }
 }
 
-/// walks the spoken steps (half a step is half a stride), then asks again. Told "right here" (no aim), it steps
+/// walks the spoken steps, then asks again. Told "right here" (no aim), it steps
 /// forward once. Returns the directions it was given, with where each was said
 /// and what it aimed at.
 @discardableResult
@@ -72,7 +72,7 @@ func follow(_ e: Explorer, to goal: Int, onFloor f: Int, limit: Int = 20,
             e.faceHead(e.heading + turn * .pi / 180)
             steps = max(1, Int((from.distance(to: aim) / Explorer.stride).rounded()))
         }
-        let feet = leg.text.contains("half a step") ? Explorer.stride / 2 : Double(steps) * Explorer.stride
+        let feet = Double(steps) * Explorer.stride
         for _ in 0..<Int((feet / 0.05).rounded()) {
             e.drag(by: CGVector(dx: 0, dy: -0.05))
             each(e)
