@@ -203,7 +203,7 @@ final class AppModel: ObservableObject {
             tour.stop(silently: true)
             tourRunning = false
         }
-        explorer.touchUp()
+        explorer.stopWalking()
         house = House.bundled(demo)
         let headHeading = explorer.headHeading
         explorer = Explorer(house: house, haptics: haptics, audio: audio, speech: speech, onRail: false)

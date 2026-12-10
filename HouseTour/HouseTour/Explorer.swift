@@ -3,13 +3,15 @@ import CoreGraphics
 import Foundation
 
 /// Owns the avatar and turns its movement into haptic, audio, and speech events.
-/// The avatar has its own position in feet. The finger only nudges it, like a
-/// laptop trackpad, so a blind user can't skip to a spot they can't see, and
-/// walls stop it the way they stop a person.
+/// The avatar has its own position in feet. Each volume button press moves it
+/// one step, so a blind user can't skip to a spot they can't see, and walls
+/// stop it the way they stop a person.
 final class Explorer: ObservableObject {
     @Published private(set) var floorIndex = 0
     @Published private(set) var position: CGPoint
     @Published private(set) var roomName = ""
+    /// Whether volume button walking is on. Steps do nothing while it's off.
+    @Published private(set) var walking = false
     /// Head-controlled direction, radians (0 = up the screen, clockwise).
     @Published private(set) var heading: Double {
         didSet { audio.face(heading) }
@@ -45,11 +47,9 @@ final class Explorer: ObservableObject {
     var floor: Floor { house.floors[floorIndex] }
 
     private(set) var currentRoom: Int?    // room last announced; nil = outside
-    private var touching = false
     private var lastLabel: Int?      // room under the avatar
     private var pending: (room: Int?, since: Date, origin: CGPoint)?
     private var strideDistance = 0.0
-    private var touchDistance = 0.0     // feet walked since the finger landed
     private var stepping = false        // inside takeStep, which taps once itself
     private var aheadWork: DispatchWorkItem?
     private var atDoors = Set<Int>()  // doors already announced on this arrival
@@ -108,14 +108,11 @@ final class Explorer: ObservableObject {
 
     // MARK: Input
 
-    /// A finger landed. It doesn't move the avatar; it only wakes the channels
-    /// that run while touching.
-    func touchDown() {
-        touching = true
-        // Each push counts its own steps from zero, so "push for 4 steps" means
-        // four taps from here, not three plus whatever the last push left over.
+    /// Walking turned on (a double tap). It doesn't move the avatar; it wakes
+    /// the checks that run while walking, like settling into a new room.
+    func startWalking() {
+        walking = true
         strideDistance = 0
-        touchDistance = 0
         aheadWork?.cancel()
         updateProximity(position)
         startTimer()
@@ -129,11 +126,12 @@ final class Explorer: ObservableObject {
         heading = normalized
     }
 
-    /// One flick of the finger: exactly one stride forward or back, felt as one
+    /// One volume button press: exactly one stride forward or back, felt as one
     /// step tap when it lands. A wall stops it short; the knock says so, and
     /// a step that went almost nowhere doesn't tap.
     func takeStep(forward: Bool) {
-        guard touching else { return }
+        guard walking else { return }
+        aheadWork?.cancel()
         let start = position
         stepping = true
         // In pieces, so the rail's corners and a wall partway along are handled
@@ -145,12 +143,14 @@ final class Explorer: ObservableObject {
         }
         stepping = false
         strideDistance = 0
-        if position.distance(to: start) >= Self.stride * 0.4 { footstep() }
+        let moved = position.distance(to: start)
+        if moved >= Self.stride * 0.4 { footstep() }
+        scheduleAhead(moved: moved)
     }
 
-    /// Horizontal drags are ignored. Vertical drags walk forward/backward.
-    func drag(by delta: CGVector) {
-        guard touching else { return }
+    /// Moves along the heading (or the route, on the rail) by `delta.dy` feet:
+    /// negative is forward. Only steps call it.
+    private func drag(by delta: CGVector) {
         if onRail, let rail {
             let t = rail.tangent(run: railRun, at: railPos)
             slideRail(rail, by: CGVector(dx: -delta.dy * t.dx, dy: -delta.dy * t.dy))
@@ -162,9 +162,8 @@ final class Explorer: ObservableObject {
         walk(to: move.end)
     }
 
-    /// On the rail the avatar has one degree of freedom, so the finger's move is
-    /// projected onto the route's own direction: dragging onward walks onward,
-    /// and a sideways drag does nothing instead of grinding into a wall. The two
+    /// On the rail the avatar has one degree of freedom, so a step is
+    /// projected onto the route's own direction: forward walks onward. The two
     /// ends of the route knock like walls, because they're where it runs out.
     private func slideRail(_ rail: Rail, by step: CGVector) {
         let t = rail.tangent(run: railRun, at: railPos)
@@ -239,7 +238,6 @@ final class Explorer: ObservableObject {
         position = p
         audio.moveListener(to: p)
         // Taps count strides completed, matching "4 steps" in directions.
-        touchDistance += d
         if !stepping {
             strideDistance += d
             if strideDistance >= Self.stride - 0.001 {  // float sums land just short
@@ -254,14 +252,14 @@ final class Explorer: ObservableObject {
         onUpdate?()
     }
 
-    func touchUp() {
-        // A quick swipe into a room and lift still deserves the room's name.
+    /// Walking turned off. A room just stepped into still gets its name.
+    func stopWalking() {
         if let pend = pending, lastLabel == pend.room {
             commit(pend.room)
         }
-        touching = false
+        walking = false
         pending = nil
-        scheduleAhead()
+        aheadWork?.cancel()
         timer?.invalidate()
         timer = nil
         onUpdate?()
@@ -699,16 +697,16 @@ final class Explorer: ObservableObject {
         haptics.step()
     }
 
-    /// After walking, once the finger has been up a moment, say what's
-    /// straight ahead and how far. The wait means quick repeated flicks don't
-    /// pile up sentences; only the stop you rest on is described. A new touch
-    /// cancels it.
-    private func scheduleAhead() {
+    /// A moment after the last step, say what's straight ahead and how far.
+    /// The wait means quick repeated presses don't pile up sentences; only the
+    /// stop you rest on is described. The next step cancels it. A step that
+    /// went under a foot (into a wall) says nothing: the knock already did.
+    private func scheduleAhead(moved: Double) {
         aheadWork?.cancel()
-        guard touchDistance >= 1.0, Setting.speakAhead.isOn else { return }
-        let floorAtLift = floorIndex
+        guard moved >= 1.0, Setting.speakAhead.isOn else { return }
+        let floorAtStep = floorIndex
         let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.touching, self.floorIndex == floorAtLift, !self.speech.isNarrating,
+            guard let self, self.walking, self.floorIndex == floorAtStep, !self.speech.isNarrating,
                   let text = self.whatsAhead() else { return }
             self.speech.say(text)
         }
@@ -747,7 +745,7 @@ final class Explorer: ObservableObject {
     }
 
     /// One short warning on entry; leave by 1.25 ft before rearming.
-    /// Check every movement sample so a large drag cannot skip the zone.
+    /// Check every movement sample so a long step cannot skip the zone.
     private func checkWallWarning(_ p: CGPoint) {
         let distance = floor.distanceToBlocking(from: p, within: 1.25)
         if let distance, distance <= 1 {

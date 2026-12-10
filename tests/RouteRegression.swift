@@ -165,7 +165,7 @@ func frontDoorReachable(_ name: String, _ house: House) {
             let e = Explorer(house: house, haptics: Haptics(), audio: SpatialAudio(), speech: speaker, onRail: false)
             e.faceHead(0)
             e.teleport(to: plan.target(ofRoom: s), floor: f, heading: 0)
-            e.touchDown()
+            e.startWalking()
             var heard: [String] = []
             for _ in 0..<20 {
                 if f == house.frontDoor.floor, e.position.distance(to: house.frontDoor.point) < 1.5 { break }
@@ -186,7 +186,7 @@ func doorPhrasesWalkable(_ name: String, _ house: House) {
         for (s, room) in plan.rooms.enumerated() {
             for (i, d) in plan.doors.enumerated() where d.a == s || d.b == s {
                 let e = walker(house, at: plan.target(ofRoom: s), floor: f)
-                e.touchDown()
+                e.startWalking()
                 let line = e.doorPhrase(i)
                 guard let move = parseMove(line) else { continue }
                 let got = walk(e, saying: line)
@@ -239,7 +239,7 @@ func followGuide(_ house: House, floor f: Int, from s: Int, to g: Int) -> (arriv
     e.onUpdate = { guide.update() }
     speaker.said = []
     guide.start(room: g, onFloor: f)
-    e.touchDown()
+    e.startWalking()
     var reasks = 0
     for _ in 0..<30 {
         if e.currentRoom == g { break }
@@ -349,7 +349,7 @@ func guideCorrectsSloppyMoves(_ name: String, _ house: House) {
         e.onUpdate = { guide.update() }
         speaker.said = []
         guide.start(room: g, onFloor: f)
-        e.touchDown()
+        e.startWalking()
         var n = 0, been: [CGPoint] = []
         let there = { e.currentRoom == g || speaker.said.last?.hasSuffix("You're there.") == true }
         for _ in 0..<30 {

@@ -60,7 +60,7 @@ func eachPair(_ house: House, _ body: (Int, Floor, Int, Int) -> Void) {
 func follow(_ e: Explorer, to goal: Int, onFloor f: Int, limit: Int = 20,
             each: (Explorer) -> Void = { _ in }) -> [(text: String, from: CGPoint, aim: CGPoint?)] {
     var given: [(text: String, from: CGPoint, aim: CGPoint?)] = []
-    e.touchDown()
+    e.startWalking()
     for _ in 0..<limit {
         guard e.floorIndex != f || e.currentRoom != goal, let leg = Directions.leg(to: goal, onFloor: f, e) else { break }
         let from = e.position
@@ -72,9 +72,8 @@ func follow(_ e: Explorer, to goal: Int, onFloor f: Int, limit: Int = 20,
             e.faceHead(e.heading + turn * .pi / 180)
             steps = max(1, Int((from.distance(to: aim) / Explorer.stride).rounded()))
         }
-        let feet = Double(steps) * Explorer.stride
-        for _ in 0..<Int((feet / 0.05).rounded()) {
-            e.drag(by: CGVector(dx: 0, dy: -0.05))
+        for _ in 0..<steps {
+            e.takeStep(forward: true)
             each(e)
         }
     }
