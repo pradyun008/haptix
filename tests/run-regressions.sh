@@ -24,3 +24,6 @@ swiftc -parse-as-library -sdk "$tour_sdk" -module-cache-path "$tour_build_dir/mo
   HouseTour/HouseTour/Explorer.swift HouseTour/HouseTour/Directions.swift HouseTour/HouseTour/Guide.swift $voice_files \
   tests/TestSupport.swift tests/VoiceRegression.swift -O -o "$tour_build_dir/voice"
 "$tour_build_dir/voice"
+swiftc -parse-as-library -sdk "$tour_sdk" -module-cache-path "$tour_build_dir/modules" \
+  HouseTour/HouseTour/VolumePresses.swift tests/VolumeRegression.swift -o "$tour_build_dir/volume"
+"$tour_build_dir/volume"
