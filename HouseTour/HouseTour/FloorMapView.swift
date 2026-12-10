@@ -2,33 +2,17 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// The touch surface, used like a joystick. Where the finger lands becomes the
-/// stick's centre, and holding it above or below walks forward or back, never
-/// to where the finger is, so seeing the map gives no shortcut. Single tap says
-/// the room; triple tap steps off the route
-/// or snaps back onto it. Extra fingers are ignored so a second one can't drag
-/// the avatar. Marked
+/// The touch surface. It only takes taps: one says the room, two turn volume
+/// button walking on or off, three step off the route or snap back onto it.
+/// Nothing on the glass moves the avatar; the volume buttons do, so every
+/// step is a press you can feel. Extra fingers are ignored. Marked
 /// `allowsDirectInteraction` so raw touches reach it while VoiceOver is on.
 final class FloorMapView: UIView {
     var explorer: Explorer!
     var onTouch: (() -> Void)?
     var onSingleTap: (() -> Void)?
+    var onDoubleTap: (() -> Void)?
     var onTripleTap: (() -> Void)?
-
-    /// Top walking speed, in feet per second, at full deflection. A house is
-    /// about 60 ft across, so crossing it takes roughly 20 seconds: a walk, not
-    /// a sprint. The footstep every `Explorer.stride` feet then lands a little
-    /// under once a second, which is what makes it read as walking.
-    static let maxSpeed = 3.0
-    /// Points of finger offset that count as full deflection. Within a thumb's
-    /// reach, so the far end of the stick is always comfortable.
-    static let maxDeflection = 90.0
-    /// Offset below this does nothing, so a resting finger never creeps.
-    static let deadzone = 6.0
-    /// In one-flick-one-step mode: how far a push goes before it counts as a
-    /// step, and how near the middle the finger must come back to allow another.
-    static let flickDistance = 40.0
-    static let flickRearm = 15.0
 
     /// Off: a plain dark surface. On: the plan and the avatar, for people watching.
     var showMap = false {
@@ -50,17 +34,10 @@ final class FloorMapView: UIView {
     private var tracking: UITouch?
     private var touchStart = Date()
     private var startPoint = CGPoint.zero
-    private var lastPoint = CGPoint.zero
     private var movedFar = false
     private var extraFingers = false
     private var tapTimes: [Date] = []
     private var announceWork: DispatchWorkItem?
-    /// How far the finger is held above (negative) or below its landing point,
-    /// in points. The AirPods own turning, so only this axis walks.
-    private var stick = 0.0
-    private var flickArmed = true
-    private var ticker: CADisplayLink?
-
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
@@ -92,22 +69,8 @@ final class FloorMapView: UIView {
         isAccessibilityElement = true
         accessibilityLabel = "Touch surface"
         accessibilityTraits = .allowsDirectInteraction
-        refreshHints()
-        NotificationCenter.default.addObserver(self, selector: #selector(refreshHints),
-                                               name: UserDefaults.didChangeNotification, object: nil)
-    }
-
-    /// The on-screen and VoiceOver hints, which depend on the walking mode.
-    @objc private func refreshHints() {
-        let flick = Setting.flickSteps.isOn
-        hint.text = flick
-            ? "Push up for one step forward, down for one step back. Triple tap: leave the path or rejoin it."
-            : "Hold and push up to walk. Triple tap: leave the path or rejoin it."
-        let walking = flick
-            ? "Press, then push up to take one step forward or down to take one step back. Come back to the middle to take another."
-            : "Press and hold, then push up to walk forward or down to walk back. Further is faster."
-        accessibilityHint = "Turn your head with AirPods to face left or right. " + walking
-            + " Single tap for the room. Triple tap to leave the path or rejoin it. Hold the bottom of the screen to ask a question."
+        hint.text = "Double tap: walk with the volume buttons, or stop. Triple tap: leave the path or rejoin it."
+        accessibilityHint = "Turn your head with AirPods to face left or right. Double tap to walk with the volume buttons: up steps forward, down steps back. Double tap again to stop. Single tap for the room. Triple tap to leave the path or rejoin it. Hold the bottom of the screen to ask a question."
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -171,14 +134,10 @@ final class FloorMapView: UIView {
         onTouch?()
         let all = event?.allTouches?.filter { $0.view === self && $0.phase != .ended && $0.phase != .cancelled } ?? touches
         if all.count >= 2 {
-            // A second finger landed. Nothing is bound to it, and it must not
-            // walk the avatar, so touches are ignored until the hand lifts.
+            // A second finger landed. Nothing is bound to it, so touches are
+            // ignored until the hand lifts.
             announceWork?.cancel()
-            if tracking != nil {
-                tracking = nil
-                stopTicking()
-                explorer.touchUp()
-            }
+            tracking = nil
             extraFingers = true
             return
         }
@@ -186,61 +145,13 @@ final class FloorMapView: UIView {
         tracking = t
         touchStart = Date()
         startPoint = t.location(in: self)
-        lastPoint = startPoint
         movedFar = false
-        flickArmed = true
         announceWork?.cancel()
-        explorer.touchDown()
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if extraFingers { return }
-        guard let t = tracking, touches.contains(t) else { return }
-        let p = t.location(in: self)
-        if p.distance(to: startPoint) > 12 { movedFar = true }
-        // Ignore finger jitter until it's clearly a push, so taps never nudge the avatar.
-        guard movedFar || p.distance(to: startPoint) > Self.deadzone else { return }
-        stick = p.y - startPoint.y
-        lastPoint = p
-        if Setting.flickSteps.isOn {
-            // One step per push. Holding does nothing more; coming back near
-            // the middle arms the next one.
-            if flickArmed, abs(stick) >= Self.flickDistance {
-                flickArmed = false
-                explorer.takeStep(forward: stick < 0)
-            } else if abs(stick) <= Self.flickRearm {
-                flickArmed = true
-            }
-            return
-        }
-        startTicking()
-    }
-
-    /// Walks the avatar once per frame while the stick is held. Distance comes
-    /// from the frame's own length, so a dropped frame costs no ground and the
-    /// footstep cadence stays honest about speed.
-    private func startTicking() {
-        guard ticker == nil else { return }
-        let link = CADisplayLink(target: self, selector: #selector(tick))
-        link.add(to: .main, forMode: .common)
-        ticker = link
-    }
-
-    private func stopTicking() {
-        ticker?.invalidate()
-        ticker = nil
-        stick = 0
-    }
-
-    @objc private func tick(_ link: CADisplayLink) {
-        guard tracking != nil else { return stopTicking() }
-        let offset = abs(stick)
-        guard offset > Self.deadzone else { return }
-        // Squared response: gentle near the centre, so lining up with a doorway
-        // needs no separate fine mode, and full tilt is a normal walking pace.
-        let reach = min((offset - Self.deadzone) / (Self.maxDeflection - Self.deadzone), 1)
-        let feet = reach * reach * Self.maxSpeed * (link.targetTimestamp - link.timestamp)
-        explorer.drag(by: CGVector(dx: 0, dy: stick < 0 ? -feet : feet))
+        guard !extraFingers, let t = tracking, touches.contains(t) else { return }
+        if t.location(in: self).distance(to: startPoint) > 12 { movedFar = true }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -262,8 +173,6 @@ final class FloorMapView: UIView {
         }
         guard let t = tracking, touches.contains(t) else { return }
         tracking = nil
-        stopTicking()
-        explorer.touchUp()
         guard !cancelled else { return }
 
         let isTap = Date().timeIntervalSince(touchStart) < 0.25 && !movedFar
@@ -280,13 +189,14 @@ final class FloorMapView: UIView {
             return
         }
         // Wait to see whether more taps follow. Each new tap cancels the wait,
-        // so only the final count acts: one tap says the room, and three (above)
-        // step off the route or rejoin it. Two do nothing.
+        // so only the final count acts: one tap says the room, two turn walking
+        // on or off, and three (above) step off the route or rejoin it.
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             let count = self.tapTimes.count
             self.tapTimes = []
             if count == 1 { self.onSingleTap?() }
+            if count == 2 { self.onDoubleTap?() }
         }
         announceWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
@@ -388,6 +298,8 @@ struct FloorMap: UIViewRepresentable {
         view.explorer = app.explorer
         view.onTouch = { app.interrupt() }
         view.onSingleTap = { app.singleTap() }
+        view.onDoubleTap = { app.toggleWalking() }
+        view.addSubview(app.volumeButtons.volumeView)
         view.onTripleTap = { app.toggleRail() }
         context.coordinator.positionSink = app.explorer.$position.map { _ in () }
             .merge(with: app.explorer.$heading.map { _ in () })

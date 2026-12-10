@@ -14,12 +14,9 @@ struct Tutorial {
         // one idea per line, short sentences, and the vibration right after
         // the sentence that names it. Order follows a first walk: move, feel
         // steps, hit a wall, find a door, then the extras.
-        let flick = Setting.flickSteps.isOn
         var lessons: [(String, () async -> Void)] = [
             ("Here's how it works. Put in your AirPods. Turn your head to look around the house.", {}),
-            (flick
-                ? "To take a step, press anywhere on the screen and flick up. Flick down to step back. Bring your finger back to the middle before your next step."
-                : "To walk, press anywhere on the screen and slide your finger up. Slide further to go faster. Slide down to back up. Let go to stop.", {}),
+            ("To walk, double tap the screen. Then press volume up to step forward, and volume down to step back. Double tap again to stop, and the buttons change the volume again.", {}),
             ("You're starting just inside the front door.", {}),
         ]
         if Setting.stepTaps.isOn {

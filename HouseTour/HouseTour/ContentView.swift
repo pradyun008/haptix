@@ -66,6 +66,8 @@ struct ContentView: View {
         .onChange(of: demoHouse) { _, demo in app.switchHouse(to: demo) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { app.headMotion.start() } else { app.headMotion.stop() }
+            // Leaving the app gives the volume buttons back.
+            if phase == .background { app.stopWalking(announce: false) }
         }
         .onDisappear { app.headMotion.stop() }
         .onAppear {

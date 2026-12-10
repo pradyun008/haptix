@@ -19,6 +19,8 @@ final class AppModel: ObservableObject {
     private var guide: Guide
     private var assistant: Assistant!
     private let viewer = LaptopViewer()
+    /// Reads the volume buttons while walking is on (double tap).
+    let volumeButtons = VolumeButtons()
     /// What the user asked and tapped and what the app said, for testing.
     let transcript = Transcript()
 #if DEBUG && targetEnvironment(simulator)
@@ -62,6 +64,7 @@ final class AppModel: ObservableObject {
         connectHouse(demo)
         connectViewer()
         headMotion.onHeading = { [weak self] heading in self?.explorer.faceHead(heading) }
+        volumeButtons.onPress = { [weak self] forward in self?.explorer.takeStep(forward: forward) }
         headMotion.onStatus = { [weak self] message in self?.speech.request(message) }
 #if DEBUG && targetEnvironment(simulator)
         simulatorMotion.onHeading = { [weak self] heading in self?.explorer.faceHead(heading) }
@@ -197,13 +200,13 @@ final class AppModel: ObservableObject {
     /// A fresh explorer, tour, and guide for `demo`, starting in free roam
     /// just inside the front door. Stops whatever was running.
     private func rebuild(_ demo: DemoHouse) {
+        stopWalking(announce: false)
         stopTutorial()
         guide.stop(silently: true)
         if tourRunning {
             tour.stop(silently: true)
             tourRunning = false
         }
-        explorer.stopWalking()
         house = House.bundled(demo)
         let headHeading = explorer.headHeading
         explorer = Explorer(house: house, haptics: haptics, audio: audio, speech: speech, onRail: false)
@@ -323,6 +326,26 @@ final class AppModel: ObservableObject {
         log("Single tap")
         if guide.running { return guide.repeatLeg() }
         tourRunning ? tour.repeatGuidance() : explorer.announceLocation()
+    }
+
+    /// Double tap on the touch surface: volume button walking on or off.
+    func toggleWalking() {
+        log("Double tap")
+        interrupt()
+        guard !explorer.walking else { return stopWalking(announce: true) }
+        let was = volumeButtons.start()
+        explorer.startWalking()
+        let low = was == 0 ? " Volume is very low." : ""
+        speech.say("Walking on. Volume up steps forward, volume down steps back. Double tap to stop." + low, interrupt: true)
+    }
+
+    /// Volume buttons back to normal, the volume back where it was.
+    func stopWalking(announce: Bool) {
+        let wasWalking = explorer.walking
+        volumeButtons.stop()
+        explorer.stopWalking()
+        guard announce, wasWalking else { return }
+        speech.say("Walking off. Volume buttons are back to normal.", interrupt: true)
     }
 
     /// Triple tap on the touch surface: leave the fixed route, or snap back to it.
