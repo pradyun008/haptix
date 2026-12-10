@@ -205,7 +205,6 @@ final class AppModel: ObservableObject {
         }
         explorer.touchUp()
         house = House.bundled(demo)
-        audio.moveBeacon(to: house.frontDoor.point)
         let headHeading = explorer.headHeading
         explorer = Explorer(house: house, haptics: haptics, audio: audio, speech: speech, onRail: false)
         if let headHeading { explorer.faceHead(headHeading) }

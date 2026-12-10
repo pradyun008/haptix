@@ -119,8 +119,6 @@ final class Explorer: ObservableObject {
         strideDistance = 0
         touchDistance = 0
         aheadWork?.cancel()
-        updateBeacon()
-        audio.setWind(Setting.wind.isOn && currentRoom == nil)
         stairsHold = nil
         updateProximity(position)
         startTimer()
@@ -270,8 +268,6 @@ final class Explorer: ObservableObject {
         scheduleAhead()
         timer?.invalidate()
         timer = nil
-        updateBeacon()
-        audio.setWind(false)
         onUpdate?()
     }
 
@@ -558,7 +554,6 @@ final class Explorer: ObservableObject {
         atDoors = doorsInReach(p)
         lastLabel = floor.roomIndex(at: p)
         setRoom(lastLabel)
-        updateBeacon()
         var text = floor.name + "."
         if let room = currentRoom, floor.rooms[room].isStairs {
             text += " On the stairs."
@@ -603,7 +598,6 @@ final class Explorer: ObservableObject {
         contact = [nil, nil]
         stairsHold = nil
         stairsArmed = false
-        updateBeacon()
     }
 
     // MARK: Event detection
@@ -695,7 +689,6 @@ final class Explorer: ObservableObject {
     private func setRoom(_ room: Int?) {
         currentRoom = room
         roomName = room.map { floor.rooms[$0].name } ?? "Outside"
-        audio.setWind(touching && Setting.wind.isOn && room == nil)
     }
 
     private func doorsInReach(_ p: CGPoint) -> Set<Int> {
@@ -831,11 +824,6 @@ final class Explorer: ObservableObject {
 
     private func updateProximity(_ p: CGPoint) {
         checkWallWarning(p)
-    }
-
-    /// The beacon plays while touching, if it's switched on.
-    private func updateBeacon() {
-        audio.setBeacon(floorIndex == house.frontDoor.floor && touching && Setting.beacon.isOn)
     }
 
     private func startTimer() {

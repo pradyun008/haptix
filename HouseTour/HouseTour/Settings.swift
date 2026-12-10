@@ -4,7 +4,7 @@ import SwiftUI
 /// testers found everything-on overwhelming, so only what's needed to walk the
 /// house is on at first. The settings sheet and Explorer read the same keys.
 enum Setting: String, CaseIterable, Identifiable {
-    case stepTaps, flickSteps, speakAhead, beacon, wind, turnTicks, speakRooms, speakDoors, speakObstacles, showMap, laptopViewer
+    case stepTaps, flickSteps, speakAhead, turnTicks, speakRooms, speakDoors, speakObstacles, showMap, laptopViewer
 
     var id: String { rawValue }
 
@@ -13,8 +13,6 @@ enum Setting: String, CaseIterable, Identifiable {
         case .stepTaps: "Step taps"
         case .flickSteps: "One flick, one step"
         case .speakAhead: "Say what's ahead when you stop"
-        case .beacon: "Front door chime while touching"
-        case .wind: "Wind sound outside"
         case .turnTicks: "Turn ticks while guiding"
         case .speakRooms: "Speak room names"
         case .speakDoors: "Speak doors when you reach them"
@@ -29,8 +27,6 @@ enum Setting: String, CaseIterable, Identifiable {
         case .stepTaps: "One firm tap for every step, the same in every room, so you can count them."
         case .flickSteps: "Push up or down to take exactly one step. Come back to the middle for the next one. Off: hold to keep walking."
         case .speakAhead: "A moment after you lift your finger, says what is straight ahead and how many steps away."
-        case .beacon: "A repeating chime placed at the front door."
-        case .wind: "Loops quietly while you are outside the house."
         case .turnTicks: "A soft tick in the ear you should turn toward, until you face the way to go."
         case .speakRooms: "Says the room name when you walk into it."
         case .speakDoors: "Says where a door goes when you are standing in it."
@@ -43,7 +39,7 @@ enum Setting: String, CaseIterable, Identifiable {
     var defaultValue: Bool {
         switch self {
         case .stepTaps, .speakAhead, .turnTicks, .speakRooms, .speakDoors, .laptopViewer: true
-        case .flickSteps, .beacon, .wind, .speakObstacles, .showMap: false
+        case .flickSteps, .speakObstacles, .showMap: false
         }
     }
 

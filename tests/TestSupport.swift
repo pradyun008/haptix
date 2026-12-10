@@ -16,9 +16,6 @@ final class SpatialAudio {
     func wallWarning() {}
     func face(_ heading: Double) {}
     func moveListener(to point: CGPoint) {}
-    func setWind(_ on: Bool) {}
-    func setBeacon(_ on: Bool) {}
-    func boostBeacon() {}
     func chime() {}
     func turnTick(right: Bool) {}
 }
@@ -29,7 +26,7 @@ final class Speaker {
     func say(_ message: String, interrupt: Bool = false, dedupe: Double = 0) { said.append(message) }
 }
 enum Setting {
-    case wind, speakObstacles, speakRooms, speakDoors, beacon, stepTaps, speakAhead, turnTicks
+    case speakObstacles, speakRooms, speakDoors, stepTaps, speakAhead, turnTicks
     var isOn: Bool { false }
 }
 

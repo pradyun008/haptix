@@ -1,8 +1,7 @@
 import AVFoundation
 
 /// Non-speech sound. Units are feet: the listener stands where the avatar is,
-/// facing the avatar's heading (up the screen is -z), so the front door beacon
-/// pans and fades as the avatar moves and turns, matching the spoken directions. Works on any stereo headphones. Bluetooth adds ~200 ms of lag,
+/// facing the avatar's heading (up the screen is -z). Works on any stereo headphones. Bluetooth adds ~200 ms of lag,
 /// wall contacts also retain their immediate haptic feedback.
 final class SpatialAudio {
     /// Every one-shot sound, by name, loudness, and pan (-1 left ear only, 0
@@ -13,8 +12,6 @@ final class SpatialAudio {
     var onLevels: ((Float, Float) -> Void)?
     private let engine = AVAudioEngine()
     private let environment = AVAudioEnvironmentNode()
-    private let beacon = AVAudioPlayerNode()
-    private let wind = AVAudioPlayerNode()
     private let effects = AVAudioPlayerNode()
     private let warning = AVAudioPlayerNode()
     private let turn = AVAudioPlayerNode()
@@ -25,31 +22,22 @@ final class SpatialAudio {
         return Float(0.22 * envelope * sin(2 * .pi * 2400 * t))
     }
 
-    private lazy var beaconLoop = Synth.beaconLoop(format)
     private lazy var turnTickBuffer = Synth.tick(format)
     private lazy var chimeBuffer = Synth.chime(format, gain: 0.8)
-    private lazy var windLoop = Synth.wind(format)
     private lazy var micOn = Synth.cue(format, rising: true)
     private lazy var micOff = Synth.cue(format, rising: false)
-
-    private var beaconOn = false
-    private var windOn = false
 
     init(frontDoor: CGPoint) {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
 
-        [environment, beacon, wind, effects, warning, turn].forEach(engine.attach)
+        [environment, effects, warning, turn].forEach(engine.attach)
         engine.connect(environment, to: engine.mainMixerNode, format: nil)
-        engine.connect(beacon, to: environment, format: format)
-        engine.connect(wind, to: engine.mainMixerNode, format: format)
         engine.connect(effects, to: engine.mainMixerNode, format: format)
         engine.connect(warning, to: engine.mainMixerNode, format: format)
         engine.connect(turn, to: engine.mainMixerNode, format: format)
 
-        beacon.renderingAlgorithm = .HRTFHQ
-        beacon.sourceMode = .pointSource
         environment.outputType = .headphones
         environment.distanceAttenuationParameters.distanceAttenuationModel = .inverse
         environment.distanceAttenuationParameters.referenceDistance = 6
@@ -57,9 +45,6 @@ final class SpatialAudio {
         environment.distanceAttenuationParameters.rolloffFactor = 0.9
         environment.listenerAngularOrientation = AVAudio3DAngularOrientation(yaw: 0, pitch: 0, roll: 0)
         installLevelTap()
-        beacon.position = AVAudio3DPoint(x: Float(frontDoor.x), y: 0, z: Float(frontDoor.y))
-        beacon.volume = 0.55
-        wind.volume = 0.22
         turn.volume = 0.35
 
         let center = NotificationCenter.default
@@ -90,14 +75,8 @@ final class SpatialAudio {
     private func recover() {
         installLevelTap()
         start()
-        if beaconOn { beaconOn = false; setBeacon(true) }
-        if windOn { windOn = false; setWind(true) }
     }
 
-    /// Puts the front door chime at a new house's front door.
-    func moveBeacon(to p: CGPoint) {
-        beacon.position = AVAudio3DPoint(x: Float(p.x), y: 0, z: Float(p.y))
-    }
 
     func moveListener(to p: CGPoint) {
         environment.listenerPosition = AVAudio3DPoint(x: Float(p.x), y: 0, z: Float(p.y))
@@ -110,29 +89,7 @@ final class SpatialAudio {
             up: AVAudio3DVector(x: 0, y: 1, z: 0))
     }
 
-    func setBeacon(_ on: Bool) {
-        guard on != beaconOn else { return }
-        beaconOn = on
-        if on {
-            guard start() else { beaconOn = false; return }
-            beacon.scheduleBuffer(beaconLoop, at: nil, options: [.loops, .interrupts])
-            beacon.play()
-        } else {
-            beacon.stop()
-        }
-    }
 
-    func setWind(_ on: Bool) {
-        guard on != windOn else { return }
-        windOn = on
-        if on {
-            guard start() else { windOn = false; return }
-            wind.scheduleBuffer(windLoop, at: nil, options: [.loops, .interrupts])
-            wind.play()
-        } else {
-            wind.stop()
-        }
-    }
 
     /// Measures the mixed output per channel. Listening only: the tap copies the
     /// signal and changes nothing anyone hears.
@@ -214,17 +171,6 @@ enum Synth {
         }, peak: gain)
     }
 
-    /// Two-note chime, then silence, 1.5 s per loop.
-    static func beaconLoop(_ f: AVAudioFormat) -> AVAudioPCMBuffer {
-        normalize(buffer(f, seconds: 1.5) { _, t in
-            func note(_ start: Double, _ hz: Double) -> Double {
-                let u = t - start
-                guard u >= 0 else { return 0 }
-                return min(u / 0.005, 1) * exp(-u / 0.12) * sin(2 * .pi * hz * u)
-            }
-            return Float(note(0, 1318.5) + note(0.16, 1046.5))
-        }, peak: 0.7)
-    }
 
     /// A short, low wooden tick, quieter and duller than anything else, so it
     /// can repeat under speech without getting in the way.
@@ -241,18 +187,6 @@ enum Synth {
             let hz = t < 0.09 ? first : second
             let u = t < 0.09 ? t : t - 0.09
             return Float(min(u / 0.005, 1) * exp(-u / 0.05) * sin(2 * .pi * hz * u))
-        }, peak: 0.5)
-    }
-
-    /// Low rumbling noise with a slow swell, looped while outside the house.
-    static func wind(_ f: AVAudioFormat) -> AVAudioPCMBuffer {
-        var low: Double = 0
-        let seconds = 4.0
-        return normalize(buffer(f, seconds: seconds) { _, t in
-            low += 0.02 * (Double.random(in: -1...1) - low)
-            let swell = 0.6 + 0.4 * sin(2 * .pi * t / seconds)  // whole cycles, so the loop is seamless
-            let fade = min(t / 0.05, 1, (seconds - t) / 0.05)
-            return Float(low * swell * fade)
         }, peak: 0.5)
     }
 }
