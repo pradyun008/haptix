@@ -28,10 +28,17 @@ struct VolumePresses {
     /// true = step forward, false = step back, nil = not a press (the app's
     /// reset back to home, or a held button repeating).
     mutating func reading(_ volume: Float, at time: TimeInterval) -> Bool? {
-        guard abs(volume - home) > 0.001 else { return nil }
+        guard isAway(volume) else { return nil }
         let forward = volume > home
         defer { last = (forward, time) }
         if let last, last.forward == forward, time - last.time < Self.holdGap { return nil }
         return forward
+    }
+
+    /// Whether the volume has to be set back to home. True for every press,
+    /// counted or not: a held button's repeats would otherwise creep the
+    /// volume to an end, where presses can't be detected.
+    func isAway(_ volume: Float) -> Bool {
+        abs(volume - home) > 0.001
     }
 }

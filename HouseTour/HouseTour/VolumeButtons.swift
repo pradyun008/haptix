@@ -56,8 +56,9 @@ final class VolumeButtons {
         guard isOn, var presses else { return }
         let forward = presses.reading(volume, at: ProcessInfo.processInfo.systemUptime)
         self.presses = presses
-        guard let forward else { return }
-        onPress?(forward)
+        if let forward { onPress?(forward) }
+        // Back to home after every press, even a held repeat that took no step.
+        guard presses.isAway(volume) else { return }
         let home = presses.home
         DispatchQueue.main.async { [weak self] in self?.setVolume(home) }
     }

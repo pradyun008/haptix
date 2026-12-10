@@ -33,6 +33,14 @@ struct VolumeRegression {
               && v.reading(0.5625, at: 0.3) == nil, "hold takes one step")
         check(v.reading(0.5625, at: 0.6) == true, "a new press after letting go")
 
+        // A held button's repeats aren't steps, but they still move the volume
+        // away from home, so it must be set back each time or a long hold
+        // would creep the volume to 100%, where presses up can't be heard.
+        v = VolumePresses(original: 0.5)
+        check(v.reading(0.5625, at: 0) == true, "hold reset: first step")
+        check(v.reading(0.625, at: 0.1) == nil && v.isAway(0.625), "a held repeat still needs setting back")
+        check(!v.isAway(0.5), "home needs no setting back")
+
         // Changing direction counts at once.
         v = VolumePresses(original: 0.5)
         check(v.reading(0.5625, at: 0) == true && v.reading(0.4375, at: 0.05) == false, "up then down at once")
