@@ -54,13 +54,11 @@ step. Button walking replaces swiping completely.
   (`takeStep`). Finger-based walking checks are deleted. The voice, route and
   head-motion tests keep running and pass.
 
-## Open question
+## Guided tour
 
-**The guided tour has stops upstairs.** Without stairs it can't reach them.
-Our pick: the tour covers the downstairs stops only, and at the end says
-"That's the downstairs. The upstairs is coming later." The other choice is
-that the tour moves you upstairs itself when you reach the stairs, as it
-already does when it starts.
+The tour has stops upstairs, and without stairs it can't reach them. The tour
+covers the downstairs stops only. After the last one it says "That's the
+downstairs. The upstairs is coming later."
 
 ## Approaches
 
@@ -77,11 +75,22 @@ already does when it starts.
 
 ## Constraints
 
-- **Volume at the ends.** At full or zero volume a press doesn't change
-  anything, so there's nothing to detect. When walking turns on, the volume is
-  moved one notch in from the end, and it's put back when walking turns off.
-- **App Store.** Repurposing the volume buttons breaks Apple's App Store rules
-  (2.5.9). That's fine for demos and TestFlight, but not for a store release.
+- **Detecting a press.** When walking turns on, the current volume becomes
+  the home level. Each reported volume change is compared with home: above
+  home is a step forward, below is a step back, and back at home is the app's
+  own reset, which is ignored. After each press the volume is set back to
+  home through the hidden system volume slider. Comparing with home rather
+  than the last reading keeps the reset from counting as a press back, and
+  counts two quick presses as two steps.
+- **Volume at the ends.** At 100% or 0% a press changes nothing, so there's
+  nothing to detect. Home moves one notch (1/16) in: 94% or 6%. The real
+  volume comes back when walking turns off. Turning walking on at 0% also
+  says "Volume is very low."
+- **App Store.** Guideline 2.5.9 rejects apps that alter what the volume
+  buttons do. Fine for Xcode runs, demos and internal TestFlight. Outside
+  testers or the store risk a rejection. Setting the volume through the hidden
+  slider is a common workaround with no official API, so a future iOS could
+  break it.
 - **Real device only.** The simulator has no volume buttons. The detection has
   to be checked on a phone, with and without VoiceOver and with headphones in.
 - **Merging with the voice branch.** `voice-assistant` is still changing
