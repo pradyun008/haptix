@@ -1,12 +1,9 @@
 name: HouseTour
 options:
-  bundleIdPrefix: com.edisonhui
   deploymentTarget:
     iOS: "17.0"
 settings:
   base:
-    DEVELOPMENT_TEAM: 9XPPP9TMHQ
-    CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
     MARKETING_VERSION: "0.1"
@@ -15,6 +12,11 @@ targets:
   HouseTour:
     type: application
     platform: iOS
+    # Signing (team and bundle ID) comes from Config/Base.xcconfig, which
+    # includes each person's gitignored Config/Signing.xcconfig.
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
     sources:
       - HouseTour
     info:
@@ -32,6 +34,3 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.edisonhui.housetour
