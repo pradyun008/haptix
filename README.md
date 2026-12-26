@@ -14,11 +14,21 @@ Haptics only work on a real device.
 
 1. Plug the iPhone in with a cable, unlock it, and tap Trust if asked. Developer
    Mode must be on (Settings > Privacy & Security > Developer Mode).
-2. Open `HouseTour/HouseTour.xcodeproj` in Xcode, pick the phone as the run
-   destination, and press Run. Signing uses team `9XPPP9TMHQ`; change
-   `DEVELOPMENT_TEAM` in `HouseTour/project.yml` for another account and run
-   `xcodegen generate` in `HouseTour/`.
-3. First launch plays the haptic tutorial, then leaves you free to explore
+2. Set up your own signing, once per clone. Each person signs with their own
+   Apple account, so copy the template and fill in your team ID and a bundle
+   ID only you use:
+
+   ```sh
+   cp HouseTour/Config/Signing.xcconfig.template HouseTour/Config/Signing.xcconfig
+   ```
+
+   Your team ID is in Xcode > Settings > Accounts; a free Personal Team works.
+   `Signing.xcconfig` is gitignored, so your sign-in is never committed. Shared
+   settings live in `HouseTour/Config/Base.xcconfig`. If Xcode says "Signing
+   requires a development team", this file is missing.
+3. Open `HouseTour/HouseTour.xcodeproj` in Xcode, pick the phone as the run
+   destination, and press Run.
+4. First launch plays the haptic tutorial, then leaves you free to explore
    from the front door. Hold the bottom of the screen and say "start the tour"
    for the guided tour. Plug in
    headphones to hear the front door chime in 3D.

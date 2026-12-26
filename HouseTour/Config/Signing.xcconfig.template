@@ -1,0 +1,15 @@
+// Personal signing for HouseTour. Copy this file to Signing.xcconfig in the
+// same folder and fill in your values. Signing.xcconfig is gitignored, so each
+// person keeps their own and nobody's sign-in is committed.
+//
+//     cp HouseTour/Config/Signing.xcconfig.template HouseTour/Config/Signing.xcconfig
+
+// Your Apple team ID, 10 characters. Find it in Xcode > Settings > Accounts
+// (select the team), or run:
+//     defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier
+// A free Personal Team works.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+
+// A bundle ID only you use. Apple ties a bundle ID to one team, so two people
+// cannot both sign com.example.housetour. Use your own name in it.
+HOUSETOUR_BUNDLE_ID = com.yourname.housetour
