@@ -67,10 +67,12 @@ final class FloorMapView: UIView {
         ])
 
         isAccessibilityElement = true
-        accessibilityLabel = "Touch surface"
+        accessibilityLabel = "Floor plan"
         accessibilityTraits = .allowsDirectInteraction
         hint.text = "Double tap: walk with the volume buttons, or stop. Triple tap: leave the path or rejoin it."
-        accessibilityHint = "Turn your head with AirPods to face left or right. Double tap to walk with the volume buttons: up steps forward, down steps back. Double tap again to stop. Single tap for the room. Triple tap to leave the path or rejoin it. Hold the bottom of the screen to ask a question."
+        // Kept short: VoiceOver reads this every time it lands here, and the
+        // tutorial teaches the rest.
+        accessibilityHint = "Double tap to walk with the volume buttons. Turn your head to look around, and tap once to hear where you are."
     }
 
     required init?(coder: NSCoder) { fatalError() }

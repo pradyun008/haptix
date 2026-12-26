@@ -1,0 +1,20 @@
+// Shared build settings for HouseTour. Committed, so it must not hold anyone's
+// personal signing details.
+//
+// Each person signs with their own Apple account. Copy the template once:
+//
+//     cp HouseTour/Config/Signing.xcconfig.template HouseTour/Config/Signing.xcconfig
+//
+// and fill in your team and bundle ID. Signing.xcconfig is gitignored.
+
+CODE_SIGN_STYLE = Automatic
+
+// Fallbacks, used only if Signing.xcconfig is missing. Xcode will then say
+// "Signing requires a development team", which means: make Signing.xcconfig.
+DEVELOPMENT_TEAM =
+HOUSETOUR_BUNDLE_ID = com.example.housetour
+
+PRODUCT_BUNDLE_IDENTIFIER = $(HOUSETOUR_BUNDLE_ID)
+
+// Your personal file. The "?" makes it optional, so a fresh clone still opens.
+#include? "Signing.xcconfig"

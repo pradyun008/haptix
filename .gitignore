@@ -225,3 +225,7 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 .DS_Store
+
+# Personal signing config. Each person copies
+# HouseTour/Config/Signing.xcconfig.template to this file.
+HouseTour/Config/Signing.xcconfig
